@@ -10,6 +10,14 @@ namespace CVSiteA.Services
         private readonly IGitHubService _inner;
         private readonly IMemoryCache _cache;
 
+        private const string CacheKey = "GitHubPortfolio";
+
+        private class CachedPortfolio
+        {
+            public List<RepositoryInfo> Portfolio { get; set; } = new();
+            public string? LastActivityId { get; set; }
+        }
+
         public GitHubServiceCacheDecorator(
             IGitHubService inner,
             IMemoryCache cache)
@@ -39,19 +47,47 @@ namespace CVSiteA.Services
                 username);
         }
 
+        public Task<string?> GetLatestActivityId()
+        {
+            return _inner.GetLatestActivityId();
+        }
+
         public async Task<List<RepositoryInfo>> GetPortfolio()
         {
+            var latestActivityId = await _inner.GetLatestActivityId();
+
             var portfolio = await _cache.GetOrCreateAsync(
-                "GitHubPortfolio",
+                CacheKey,
                 async entry =>
                 {
                     entry.AbsoluteExpirationRelativeToNow =
                         TimeSpan.FromMinutes(5);
 
-                    return await _inner.GetPortfolio();
+                    return new CachedPortfolio
+                    {
+                        Portfolio = await _inner.GetPortfolio(),
+                        LastActivityId = latestActivityId
+                    };
                 });
 
-            return portfolio ?? new List<RepositoryInfo>();
+            if (portfolio == null)
+                return new List<RepositoryInfo>();
+
+            if (portfolio.LastActivityId != latestActivityId)
+            {
+                portfolio = new CachedPortfolio
+                {
+                    Portfolio = await _inner.GetPortfolio(),
+                    LastActivityId = latestActivityId
+                };
+
+                _cache.Set(
+                    CacheKey,
+                    portfolio,
+                    TimeSpan.FromMinutes(5));
+            }
+
+            return portfolio.Portfolio;
         }
     }
 }

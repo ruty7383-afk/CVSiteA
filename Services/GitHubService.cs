@@ -111,6 +111,20 @@ namespace CVSiteA.Services
 
             return result;
         }
+        public async Task<string?> GetLatestActivityId()
+        {
+            var username = await GetMyUsername();
+
+            var events = await _client.Activity.Events.GetAllUserPerformed(
+                username,
+                new ApiOptions
+                {
+                    PageSize = 1,
+                    PageCount = 1
+                });
+
+            return events.FirstOrDefault()?.Id;
+        }
         public async Task<IReadOnlyList<Repository>> SearchRepositories(
     string? repositoryName,
     string? language,

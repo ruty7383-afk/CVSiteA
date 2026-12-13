@@ -1,5 +1,4 @@
-﻿
-using Octokit;
+﻿using Octokit;
 using CVSiteA.Models;
 
 namespace CVSiteA.Services
@@ -11,6 +10,8 @@ namespace CVSiteA.Services
         Task<IReadOnlyList<Repository>> GetRepositories();
 
         Task<List<RepositoryInfo>> GetPortfolio();
+
+        Task<string?> GetLatestActivityId();
 
         Task<IReadOnlyList<Repository>> SearchRepositories(
             string? repositoryName,
