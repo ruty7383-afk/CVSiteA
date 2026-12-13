@@ -9,6 +9,7 @@ namespace CVSiteA.Models
         public string? Homepage { get; set; }
         public Dictionary<string, long> Languages { get; set; } = new();
         public string? LastCommitMessage { get; set; }
+        public DateTime? LastCommitDate { get; set; }
         public int PullRequestsCount { get; set; }
     }
 }

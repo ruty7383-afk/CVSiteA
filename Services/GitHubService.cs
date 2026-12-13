@@ -47,7 +47,7 @@ namespace CVSiteA.Services
                 language => language.NumberOfBytes);
         }
 
-        public async Task<string?> GetLastCommitMessage(long repositoryId)
+        public async Task<(string? Message, DateTime? Date)> GetLastCommitInfo(long repositoryId)
         {
             var options = new ApiOptions
             {
@@ -58,7 +58,12 @@ namespace CVSiteA.Services
             var commits = await _client.Repository.Commit.GetAll(
                 repositoryId, options);
 
-            return commits.FirstOrDefault()?.Commit.Message;
+            var lastCommit = commits.FirstOrDefault();
+
+            return (
+                lastCommit?.Commit.Message,
+                lastCommit?.Commit.Author?.Date.DateTime
+            );
         }
         public async Task<int> GetPullRequestsCount(
     string owner,
@@ -83,8 +88,7 @@ namespace CVSiteA.Services
             foreach (var repo in repositories)
             {
                 var languages = await GetRepositoryLanguages(repo.Id);
-                var lastCommit = await GetLastCommitMessage(repo.Id);
-
+                var lastCommit = await GetLastCommitInfo(repo.Id);
                 var pullRequestsCount = await GetPullRequestsCount(
                     repo.Owner.Login,
                     repo.Name);
@@ -98,7 +102,8 @@ namespace CVSiteA.Services
                     Languages = languages.ToDictionary(
                         x => x.Key,
                         x => x.Value),
-                    LastCommitMessage = lastCommit,
+                    LastCommitMessage = lastCommit.Message,
+                    LastCommitDate = lastCommit.Date,
                     PullRequestsCount = pullRequestsCount
                 });
             }
